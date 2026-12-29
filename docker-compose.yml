@@ -1,0 +1,47 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: trakwel-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: trakwel-backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://mongo:27017/trakwel_reports
+      - CORS_ORIGIN=http://localhost:5173
+      - DEFAULT_SYNC_INTERVAL_SEC=60
+      - CREDENTIALS_SECRET=${CREDENTIALS_SECRET:-change-this-32-byte-secret-in-production}
+      - DASHBOARD_API_KEY=${DASHBOARD_API_KEY:-}
+    volumes:
+      - excel_data:/app/data
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: trakwel-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
+  excel_data:

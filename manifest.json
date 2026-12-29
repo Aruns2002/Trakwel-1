@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Trakwel Live Reports Dashboard",
+  "version": "1.0.0",
+  "description": "Read-only live reports dashboard for Trakwel with 60-second background refresh, local Excel export, and Microsoft Graph Excel Online sync.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Open Trakwel Live Reports Dashboard",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://devapp.trakwel.com/*",
+    "https://login.microsoftonline.com/*",
+    "https://graph.microsoft.com/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://devapp.trakwel.com/*"
+      ],
+      "js": [
+        "content/trakwel-reader.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src https://devapp.trakwel.com https://login.microsoftonline.com https://graph.microsoft.com;"
+  }
+}

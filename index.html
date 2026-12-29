@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trakwel Excel &amp; Reports Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Trakwel Blue Top Header Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="Trakwel Reports Logo" class="brand-icon" width="28" height="28">
+        <div class="brand-text">
+          <span class="brand-title">TRAKWEL REPORTS &amp; EXCEL DASHBOARD</span>
+          <span class="brand-subtitle">Standalone Web App • Zero Extension Required</span>
+        </div>
+      </div>
+
+      <nav class="view-tabs no-print" aria-label="Dashboard view">
+        <button id="tabDashboardBtn" type="button" class="view-tab active" aria-pressed="true">Reports Dashboard</button>
+        <button id="tabSheetBtn" type="button" class="view-tab" aria-pressed="false">Excel Sheet View</button>
+      </nav>
+
+      <div class="topbar-actions no-print">
+        <div id="statusPill" class="status-pill status-idle" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusLabel">Ready</span>
+        </div>
+        <span id="lastUpdatedText" class="last-updated">Last updated: —</span>
+        <button id="syncNowBtn" type="button" class="btn btn-topbar-light">Sync Excel</button>
+        <button id="disconnectBtn" type="button" class="btn btn-topbar-danger">Clear / Disconnect</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Notice / Alert Banner -->
+    <section id="noticeBanner" class="alert-banner alert-warning hidden" role="alert">
+      <div class="alert-content">
+        <strong id="noticeTitle">Notice</strong>
+        <p id="noticeMessage"></p>
+      </div>
+      <button id="dismissNoticeBtn" type="button" class="btn-icon-only" aria-label="Dismiss notice">×</button>
+    </section>
+
+    <!-- Data Source Cards: Upload / Paste / Trakwel Link + Excel Online Sync -->
+    <section class="controls-grid no-print">
+      <!-- Import Report / File Card -->
+      <div class="card compact-card">
+        <div class="card-header-slim">
+          <h2 class="section-heading-sm">LOAD REPORT DATA</h2>
+          <div class="inline-links">
+            <button id="togglePasteBtn" type="button" class="link-btn">Paste table</button>
+            <button id="toggleUrlBtn" type="button" class="link-btn">Load URL</button>
+          </div>
+        </div>
+
+        <label id="dropZone" class="drop-zone" for="fileInput">
+          <input id="fileInput" type="file" class="file-input-hidden" accept=".xlsx,.xlsm,.csv,.tsv,.json,.html,.htm">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <div>
+            <strong>Upload Excel (.xlsx / .csv), JSON, or saved Trakwel HTML</strong>
+            <span>Click to browse or drag &amp; drop a file exported from Trakwel</span>
+          </div>
+        </label>
+
+        <!-- Paste from Excel / Trakwel -->
+        <div id="pastePanel" class="drawer-panel hidden">
+          <textarea id="pasteTextarea" class="paste-area" rows="4" placeholder="Paste rows copied from Excel or Trakwel report table (tab or comma separated)…"></textarea>
+          <div class="drawer-actions">
+            <div class="field-group flex-1">
+              <label for="pasteTitleInput" class="field-prefix">TITLE</label>
+              <input id="pasteTitleInput" type="text" class="field-input" placeholder="PO Wise Report">
+            </div>
+            <button id="importPasteBtn" type="button" class="btn btn-primary">IMPORT ROWS</button>
+          </div>
+        </div>
+
+        <!-- Optional Trakwel Report URL fetch (works if CORS enabled) -->
+        <form id="loadUrlForm" class="drawer-panel inline-form hidden">
+          <div class="field-group flex-1">
+            <label for="reportUrlInput" class="field-prefix">URL</label>
+            <input id="reportUrlInput" type="url" class="field-input" placeholder="https://devapp.trakwel.com/reports/powise" spellcheck="false">
+          </div>
+          <button id="loadUrlBtn" type="submit" class="btn btn-primary">FETCH</button>
+        </form>
+
+        <div id="savedReportsWrap" class="recent-wrap hidden">
+          <span class="recent-label">Saved:</span>
+          <div id="savedReportsList" class="recent-chips"></div>
+        </div>
+      </div>
+
+      <!-- Excel Online Sync Card (OneDrive / SharePoint via Microsoft Graph PKCE) -->
+      <div class="card compact-card">
+        <div class="card-header-slim">
+          <h2 class="section-heading-sm">EXCEL ONLINE SYNC (ONEDRIVE / SHAREPOINT)</h2>
+          <div class="excel-status-wrap">
+            <span id="excelStatusBadge" class="mini-badge badge-neutral">Not connected</span>
+            <button id="toggleMsSettingsBtn" type="button" class="link-btn">App settings</button>
+          </div>
+        </div>
+
+        <form id="connectExcelForm" class="inline-form">
+          <div class="field-group flex-1">
+            <label for="excelUrlInput" class="field-prefix">SHEET</label>
+            <input id="excelUrlInput" type="url" class="field-input" placeholder="Paste Excel sheet link" spellcheck="false">
+          </div>
+          <button id="connectExcelBtn" type="submit" class="btn btn-primary">CONNECT</button>
+        </form>
+
+        <div id="msSettingsPanel" class="drawer-panel hidden">
+          <div class="ms-settings-grid">
+            <div class="field-group">
+              <label for="msClientIdInput" class="field-prefix">CLIENT ID</label>
+              <input id="msClientIdInput" type="text" class="field-input" placeholder="Entra Application (client) ID GUID" spellcheck="false">
+            </div>
+            <div class="field-group">
+              <label for="msTenantIdInput" class="field-prefix">TENANT</label>
+              <input id="msTenantIdInput" type="text" class="field-input" placeholder="common" spellcheck="false">
+            </div>
+          </div>
+          <div class="redirect-row">
+            <span class="redirect-label">Redirect URI (SPA):</span>
+            <code id="redirectUriText" class="redirect-code">http://localhost:3000/oauth-callback.html</code>
+            <button id="copyRedirectBtn" type="button" class="btn btn-secondary btn-xs">Copy</button>
+          </div>
+        </div>
+
+        <div id="excelMetaRow" class="excel-meta hidden">
+          <span id="excelAccountText"></span>
+          <span id="excelWorkbookText"></span>
+          <span id="excelLastSyncText"></span>
+        </div>
+        <p class="helper-note">
+          Auto-syncs every 60s when connected to Excel Online. No backend server, no client secret.
+        </p>
+      </div>
+    </section>
+
+    <!-- Empty State (no fake/sample data) -->
+    <section id="emptyState" class="card empty-state">
+      <div class="empty-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M3 10h18"/>
+          <path d="M9 10v10"/>
+          <path d="M15 10v10"/>
+        </svg>
+      </div>
+      <h2>Your Excel &amp; Reports Dashboard is Ready</h2>
+      <p>
+        Load your Trakwel report directly — no browser extension needed:<br>
+        Click <strong>Upload Excel (.xlsx / .csv)</strong> above, <strong>Paste table</strong> from Trakwel/Excel, or connect an <strong>Excel Online</strong> sheet.
+      </p>
+      <div class="empty-actions">
+        <button id="emptyUploadBtn" type="button" class="btn btn-primary">Upload Excel / CSV / HTML</button>
+        <button id="emptyPasteBtn" type="button" class="btn btn-secondary">Paste Table Data</button>
+      </div>
+    </section>
+
+    <!-- Active Report Workspace -->
+    <div id="reportWorkspace" class="hidden">
+      <!-- Filter Card (matches screenshot upper card) -->
+      <section class="card filter-card">
+        <div class="card-header">
+          <h1 id="reportMainTitle" class="card-title">PO WISE REPORT</h1>
+          <div class="header-buttons no-print">
+            <button id="exportPdfBtn" type="button" class="btn btn-primary">
+              <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <path d="M9 15h6"/>
+                <path d="M9 11h6"/>
+              </svg>
+              EXPORT PDF
+            </button>
+            <button id="exportExcelBtn" type="button" class="btn btn-primary">
+              <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <path d="m10 13 4 4"/>
+                <path d="m14 13-4 4"/>
+              </svg>
+              EXPORT EXCEL
+            </button>
+          </div>
+        </div>
+
+        <form id="filterForm" class="filter-body no-print">
+          <div class="filter-grid">
+            <div class="field-group">
+              <label for="searchInput" class="field-prefix">SEARCH</label>
+              <input id="searchInput" type="search" class="field-input" placeholder="PO, size, country, style…" autocomplete="off">
+              <button id="clearSearchBtn" type="button" class="field-clear" aria-label="Clear search">×</button>
+            </div>
+            <div class="field-group">
+              <label for="sectionFilterSelect" class="field-prefix">SECTION</label>
+              <select id="sectionFilterSelect" class="field-input">
+                <option value="">ALL</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="rowKindFilterSelect" class="field-prefix">ROW TYPE</label>
+              <select id="rowKindFilterSelect" class="field-input">
+                <option value="">ALL</option>
+                <option value="order">ORDER QTY</option>
+                <option value="cut">CUT QTY</option>
+                <option value="balance">BALANCE QTY</option>
+                <option value="total">TOTAL</option>
+                <option value="normal">STANDARD</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="uidColumnSelect" class="field-prefix">UNIQUE ID</label>
+              <select id="uidColumnSelect" class="field-input">
+                <option value="">AUTO (COMPOSITE)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="dynamicFilterRow" class="filter-grid dynamic-filters"></div>
+
+          <div class="filter-footer">
+            <button id="resetFiltersBtn" type="button" class="btn btn-secondary">RESET</button>
+            <button id="applyFiltersBtn" type="submit" class="btn btn-primary">REPORT</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- DASHBOARD VIEW -->
+      <div id="dashboardView">
+        <!-- KPI Cards -->
+        <section id="kpiGrid" class="kpi-grid"></section>
+
+        <!-- Charts Row -->
+        <section class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header-slim">
+              <h2 class="section-heading-sm">TOP NUMERIC COLUMNS</h2>
+              <span class="chart-caption">Filtered rows</span>
+            </div>
+            <div id="columnBarChart" class="chart-container"></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header-slim">
+              <h2 class="section-heading-sm">QUANTITY &amp; SECTION BREAKDOWN</h2>
+              <span class="chart-caption">Cumulative totals</span>
+            </div>
+            <div id="breakdownChart" class="chart-container"></div>
+          </div>
+        </section>
+
+        <!-- Lower Report Card (matches screenshot) -->
+        <section class="card report-card">
+          <div class="card-header">
+            <h2 id="reportDataTitle" class="card-title">REPORT DATA</h2>
+            <div class="report-meta-badges">
+              <span id="sourceBadge" class="mini-badge badge-info">—</span>
+              <span id="rowsCountBadge" class="mini-badge badge-neutral">0 rows</span>
+            </div>
+          </div>
+
+          <div id="sectionsContainer" class="sections-container"></div>
+
+          <div class="pagination-bar no-print">
+            <div class="page-size-wrap">
+              <label for="pageSizeSelect">Rows per page:</label>
+              <select id="pageSizeSelect" class="page-size-select">
+                <option value="15">15</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="500">All (500)</option>
+              </select>
+            </div>
+            <div class="page-nav">
+              <button id="prevPageBtn" type="button" class="btn btn-secondary btn-xs">← Prev</button>
+              <span id="pageInfoText" class="page-info">Page 1 of 1</span>
+              <button id="nextPageBtn" type="button" class="btn btn-secondary btn-xs">Next →</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- EXCEL SHEET VIEW (Editable Spreadsheet Grid) -->
+      <section id="sheetView" class="card sheet-card hidden">
+        <div class="card-header">
+          <div class="sheet-toolbar-left">
+            <h2 class="card-title">EXCEL SHEET VIEW</h2>
+            <div id="sheetTabsBar" class="sheet-tabs-bar"></div>
+          </div>
+          <div class="header-buttons no-print">
+            <button id="addRowBtn" type="button" class="btn btn-secondary btn-xs">+ Add Row</button>
+            <button id="addColBtn" type="button" class="btn btn-secondary btn-xs">+ Add Column</button>
+            <button id="sheetExportBtn" type="button" class="btn btn-primary btn-xs">Download .xlsx</button>
+          </div>
+        </div>
+        <div class="formula-bar">
+          <span id="activeCellRef" class="cell-ref-box">A1</span>
+          <span class="fx-label">fx</span>
+          <input id="formulaBarInput" type="text" class="formula-input" placeholder="Click any cell below to edit value…">
+        </div>
+        <div id="excelGridWrap" class="excel-grid-wrap"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
